@@ -1,8 +1,11 @@
 """Fastest exact shortest-path solver for batches of grid mazes.
 
 Reads one batch from /input/<id>.in (the only file in /input) and writes
-one answer line per maze to /output/<id>.out.  When /input holds no file
-(local sample check), reads stdin and writes stdout instead.
+one answer line per maze to /output/<id>.out.  The directories come from
+MAKEFUN_INPUT_DIR / MAKEFUN_OUTPUT_DIR when the harness sets them (they
+are /input and /output inside the grader's container, per-case host
+directories under the local process driver).  When no input directory
+holds a file (local sample check), reads stdin and writes stdout instead.
 
 Method: bidirectional breadth-first search, level by level, over a flat
 grid padded with walls, so no bounds checks are needed.  The frontier
@@ -108,16 +111,23 @@ def solve_maze(lines, pos, rows, cols):
 
 
 def main():
+    # The harness passes the case directories as environment variables:
+    # MAKEFUN_INPUT_DIR / MAKEFUN_OUTPUT_DIR.  Inside the grader's
+    # container they are /input and /output; under the local process
+    # driver they are per-case host directories.  Fall back to the
+    # literal paths, then to stdin/stdout (local sample check).
+    in_dir = os.environ.get('MAKEFUN_INPUT_DIR') or '/input'
+    out_dir = os.environ.get('MAKEFUN_OUTPUT_DIR') or '/output'
     in_path = None
     out_path = None
     try:
-        names = os.listdir('/input')
+        names = os.listdir(in_dir)
     except OSError:
         names = []
     if names:
-        in_path = os.path.join('/input', sorted(names)[0])
+        in_path = os.path.join(in_dir, sorted(names)[0])
         case_id = os.path.splitext(os.path.basename(in_path))[0]
-        out_path = os.path.join('/output', case_id + '.out')
+        out_path = os.path.join(out_dir, case_id + '.out')
 
     if in_path is not None:
         with open(in_path, 'rb') as f:
@@ -139,7 +149,7 @@ def main():
 
     out = ('\n'.join(answers) + '\n').encode()
     if out_path is not None:
-        os.makedirs('/output', exist_ok=True)
+        os.makedirs(out_dir, exist_ok=True)
         with open(out_path, 'wb') as f:
             f.write(out)
     else:
